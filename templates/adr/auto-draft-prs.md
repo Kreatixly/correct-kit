@@ -21,7 +21,8 @@ should decide whether a class is worth it and present it as a draft pull request
   without running repository code):
   - only allowed paths ({{ALLOWED_SUMMARY}}); never {{DENIED_SUMMARY}};
   - a check must be added or extended; docs alone are not a fix;
-  - no deleted or renamed files; tests never weakened; baselines only shrink;
+  - no deleted or renamed files; tests never weakened; baselines only shrink, except a new
+    baseline created together with the guard that reads it (see below);
   - size limits; patterns of the hard rules rejected outside tests;
   - all verify commands green in the workflow.
 - **Always a draft PR**, label `correct-auto`. No auto-merge. **Merging is the approval.**
@@ -29,8 +30,20 @@ should decide whether a class is worth it and present it as a draft pull request
   without new evidence.
 - Workflow files are out of scope (the workflow token cannot push them); such classes go to
   the owner.
+- **New baseline with its guard.** A patch may create a new baseline file under the test
+  paths when the same patch adds or changes a guard ({{GUARD_SUMMARY}}) that reads it by file
+  name. At most {{NEW_BASELINE_MAX}} entries. The guard fails on every finding outside the
+  baseline and on every baseline entry that no longer exists. From then on the baseline only
+  shrinks; an existing baseline never grows unattended. Enforced by `guard` and
+  `new_baseline_max` in `correct_policy.conf`.
+  Why: a class whose fix lies in excluded code (feature code, screens) can otherwise only go
+  to the owner, because the guard alone is red today. With the baseline the guard lands
+  unattended, no new case of the class is added after the merge, and the old cases stay a
+  fixed list for the owner.
 
 **Consequences:** A false alarm now costs a PR instead of a line in a report; hence the
 selection step, the proof in every PR and the limit per run. At the end of the trial the owner
-counts merged, rejected and broken PRs; without a clear majority of merged PRs the workflow is
-removed and this decision withdrawn.
+counts merged, rejected and broken PRs, and **how many classes went to the owner** instead of
+an auto PR. The workflow is removed and this decision withdrawn if merged PRs are not a clear
+majority, or if the share of owner classes does not fall clearly below half: then the owner
+still handles most cases by hand, which is what this decision was meant to stop.

@@ -1,0 +1,6 @@
+diff --git a/test/unit/code_size_baseline.txt b/test/unit/code_size_baseline.txt
+--- a/test/unit/code_size_baseline.txt
++++ b/test/unit/code_size_baseline.txt
+@@ -1,1 +1,2 @@
+ a 70
++c 90

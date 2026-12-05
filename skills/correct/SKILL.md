@@ -206,7 +206,11 @@ Write it in the contract's report language. It must hold:
 3. **Rule table delta** — for every project rule: current enforcement →
    proposed enforcement, and which prose shrinks or goes. Rules that stay
    "docs only" say why.
-4. **Decisions for the owner.**
+4. **Decisions for the owner** — at most three, ordered by impact, each with
+   your recommendation and what happens if nobody decides. Only what nobody but
+   the owner can decide counts: never ask for something the contract already
+   allows an agent to do. Everything else goes in a short appendix ("Further
+   open points", in the report language), one line each, no checkbox.
 5. **Delivery order** — one class per change. Most frequent classes first;
    among equally frequent ones, smallest blast radius first.
 

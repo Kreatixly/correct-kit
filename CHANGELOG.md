@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `correct` (from Lernsnap): the plan holds at most three decisions for the owner, ordered by
+  impact, each with a recommendation and what happens if nobody decides; never one the contract
+  already lets an agent make. Everything else goes in an appendix, one line each, no checkbox.
+
 ## 0.2.0
 
 - Copilot: `correct-policy` enforced every Copilot coding agent PR (branch `copilot/`), so ordinary

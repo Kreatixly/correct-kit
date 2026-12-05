@@ -51,8 +51,11 @@ jobs:
               run: |
                   set -euo pipefail
                   mkdir -p evidence/prs
-                  gh issue list --label correct-report --state all --limit 1 \
-                    --json number,createdAt,body > evidence/previous-report.json
+                  # Last real report: fallback issues ("run failed") carry the same label but no
+                  # report, and would move the window to today.
+                  gh issue list --label correct-report --state all --limit 20 \
+                    --json number,title,createdAt,body \
+                    --jq '[.[] | select(.title | test(" - run failed$") | not)] | .[:1]' > evidence/previous-report.json
                   since=$(jq -r '.[0].createdAt // empty' evidence/previous-report.json | cut -c1-10)
                   [ -n "$since" ] || since=$(date -u -d '30 days ago' +%F)
                   echo "since=$since" >> "$GITHUB_OUTPUT"
@@ -104,12 +107,32 @@ jobs:
 
                       Your final message is the report. First line exactly `STATUS: ok` if there is at least one
                       class or watch-list entry, else `STATUS: empty`. Then the report in the contract's report
-                      language, as the skill's step 5 describes, at most 50000 characters, with the decisions for
-                      the owner as a checklist (`- [ ]`).
+                      language, as the skill's step 5 describes, at most 50000 characters. Put the decisions
+                      for the owner (at most three) as a checklist (`- [ ]`) so they can be ticked in the issue;
+                      the appendix of further open points has no checkboxes.
                   claude_args: >-
                       --model {{MODEL}}
                       --max-turns 80
                       --allowedTools "Read,Grep,Glob,Task,Skill,Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(git blame:*),Bash(git rev-parse:*),Bash(jq:*),Bash(ls:*),Bash(wc:*),Bash(head:*),Bash(grep:*),Bash(sort:*),Bash(uniq:*),Bash(date:*)"
+
+            # Final message as an artifact, so a failed report check can be diagnosed
+            # (the action runs without show_full_output).
+            - name: Save final message
+              if: always() && steps.correct.outputs.execution_file != ''
+              env:
+                  EXEC_FILE: ${{ steps.correct.outputs.execution_file }}
+              run: |
+                  mkdir -p out
+                  jq -r 'if type=="array" then ([.[]|select(.type=="result")]|last|.result) else .result end // empty' "$EXEC_FILE" > out/report.txt || true
+                  wc -c out/report.txt; head -n 3 out/report.txt
+
+            - uses: actions/upload-artifact@v4
+              if: always() && steps.correct.outputs.execution_file != ''
+              with:
+                  name: correct-report
+                  path: out/report.txt
+                  retention-days: 10
+                  if-no-files-found: ignore
 
             # The model cannot write: its final message becomes the issue here.
             - name: Publish report, close the previous one
@@ -120,10 +143,20 @@ jobs:
               run: |
                   set -euo pipefail
                   jq -r 'if type=="array" then ([.[]|select(.type=="result")]|last|.result) else .result end // empty' "$EXEC_FILE" > report.txt
-                  status=$(sed -n '1s/^STATUS: *//p' report.txt | tr -d '[:cntrl:]')
-                  tail -n +2 report.txt | sed '1{/^[[:space:]]*$/d}' | head -c 60000 > body.md
+                  # Find the first line with STATUS instead of only line 1: a preamble ("Here is the
+                  # report:"), bold or backticks around the status line made runs fail.
+                  line=$(grep -n -m1 -E '^[[:space:]*`]*STATUS:' report.txt | cut -d: -f1 || true)
+                  status=""
+                  if [ -n "$line" ]; then
+                    status=$(sed -n "${line}p" report.txt | tr -d '*`[:cntrl:]' | sed -E 's/^[[:space:]]*STATUS:[[:space:]]*//; s/[[:space:]]+$//')
+                    # Skip blank lines and a closing code fence right after the status line.
+                    tail -n +"$((line + 1))" report.txt | sed '/./,$!d' \
+                      | sed -E '1{/^[[:space:]]*```[[:space:]]*$/d}' | sed '/./,$!d' | head -c 60000 > body.md
+                  else
+                    : > body.md
+                  fi
                   if [ -z "$status" ] || [ ! -s body.md ]; then
-                    echo "::error::No valid report (STATUS line or body missing)"
+                    echo "::error::No valid report (STATUS line or body missing), see artifact correct-report"
                     exit 1
                   fi
                   # Assignee from a repo variable: github.repository_owner is an organization in

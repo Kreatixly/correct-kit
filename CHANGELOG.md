@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+Workflows on the state of the LernSnap pilot (as of 2026-12):
+
+- `correct-act` (Claude): the "red on the past" worktree lives in `.past` inside the repo instead
+  of `/tmp/past`, because the agent may not write outside the repo (unattended runs were denied).
+  `.past/` goes to `.git/info/exclude`, so it never lands in the patch.
+- `correct-act`: the agent checks its own change against the policy before it finishes
+  (`git add -N .` + `correct_policy.sh` on `.correct/self.patch`); `allowedTools` cover exactly
+  these commands. The gate still repeats the check.
+- `correct-act` select: the JSON array is cut out even when the model writes prose before it; the
+  prompt says not to use the per-run limit as a reason for "skip" (the workflow demotes extra
+  "auto" entries to "owner").
+- `correct-weekly` (Claude): the STATUS line is found anywhere near the top, also with a preamble,
+  bold or backticks; a closing code fence after it is dropped. The final message is uploaded as
+  artifact `correct-report` for diagnosis. At most three owner decisions as a checklist; the
+  appendix has no checkboxes.
+- `correct-weekly` (Claude and Copilot): fallback issues ("run failed") no longer count as the
+  last report, so a failed run does not move the evidence window to today.
+
 ## 0.2.0
 
 - Copilot: `correct-policy` enforced every Copilot coding agent PR (branch `copilot/`), so ordinary

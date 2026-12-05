@@ -53,7 +53,9 @@ jobs:
           R: ${{ github.repository }}
         run: |
           set -euo pipefail
-          prev=$(gh issue list --label correct-report --state all --limit 1 --json createdAt --jq '.[0].createdAt // empty' | cut -c1-10)
+          # Fallback issues ("run failed") carry the same label but are no agenda; skip them.
+          prev=$(gh issue list --label correct-report --state all --limit 20 --json title,createdAt \
+            --jq '[.[] | select(.title | test(" - run failed$") | not)] | .[0].createdAt // empty' | cut -c1-10)
           since=${prev:-$(date -u -d '30 days ago' +%F)}
           gh issue list --label '{{CORRECTION_LABEL}}' --state all --limit 300 \
             --json number,title,state,stateReason,body,labels,comments,createdAt,closedAt > issues.json

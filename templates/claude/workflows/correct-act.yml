@@ -110,6 +110,10 @@ jobs:
                         dependencies, schema, .github/ or .claude/, and is small enough (see the config).
                         A proposal that needs an owner decision listed in the report counts only if the
                         report's own recommendation is a safe default you can follow.
+                        A check that would be red today because of findings in paths it may not change
+                        (e.g. feature code) still counts as "auto" when the config sets `guard` and
+                        `new_baseline_max`: it lands with a new baseline of those findings ({{ADR_AUTO}}).
+                        Fixing the findings stays with the owner.
                       - "owner": worth it, but outside the policy or a real product/design decision.
                       - "skip": not worth it (thin evidence, noise risk higher than benefit), an open
                         correct-auto PR exists for the same slug, or a PR for it was closed without merge
@@ -226,6 +230,13 @@ jobs:
                         historical diff. Then run the contract's verify commands here.
                       - Remove every worktree you added (`git worktree remove --force /tmp/past`).
                       - Keep the contract's rule table in step, as the contract says.
+                      - If the check finds real violations today in paths you may not change and the policy
+                        config sets `guard` and `new_baseline_max`, do not stop: list them in a new baseline
+                        file under the test paths (one finding per line, at most `new_baseline_max`), with
+                        "baseline" in its name, that the check (a `guard` file) reads by that file name. The
+                        check fails on every finding not in the baseline and on every baseline entry that no
+                        longer occurs (the baseline only shrinks). Name each entry in the PR description as a
+                        finding for the owner.
 
                       Your final message: first line exactly `STATUS: done` or `STATUS: abort`. For done, then
                       the pull request description in the contract's report language: problem (with the

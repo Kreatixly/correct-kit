@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Policy: a new baseline is allowed when the same patch adds the guard that reads it (from
+  LernSnap ADR 0010, amendment 2026-11-13). Before, every added baseline line was refused, so a
+  guard that finds real cases today could never land unattended, and every class whose fix lies
+  in excluded code went to the owner. New config keys `guard` (test files that may introduce a
+  baseline) and `new_baseline_max` (entries, template default 40; 0 or no `guard` keeps the old
+  rule). The baseline must sit under a `tests` path and be named by an added guard line.
+  Existing baselines still only shrink. Self-test: seven baseline cases. `correct-act` (select:
+  such a class counts as `auto`; fix: how to write the baseline) and the `correct` skill
+  (proof step) say so.
+- ADR template `auto-draft-prs`: baseline rule; the trial also counts how many classes went to
+  the owner (removed if that share does not fall clearly below half).
+
 ## 0.2.0
 
 - Copilot: `correct-policy` enforced every Copilot coding agent PR (branch `copilot/`), so ordinary

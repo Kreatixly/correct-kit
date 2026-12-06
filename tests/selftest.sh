@@ -51,6 +51,21 @@ expect weakened-test.diff 1
 expect forbidden-pattern.diff 1
 expect exception-added.diff 1
 
+# Baselines only shrink; a new one only with the guard that reads it (under tests, capped).
+expect_reason() { # <patch> <expected stderr text> [<config>]
+  err=$(bash "$policy" "tests/patches/$1" "${3:-$conf}" 2>&1 > /dev/null)
+  case "$err" in *"$2"*) ok "policy $1 -> $2" ;; *) bad "policy $1: expected '$2', got '$err'" ;; esac
+}
+expect baseline-shrink.diff 0
+expect baseline-new-with-guard.diff 0
+expect_reason baseline-grow.diff "baseline grows"
+expect_reason baseline-new-without-guard.diff "without a guard"
+expect_reason baseline-new-guard-other-name.diff "without a guard"
+expect_reason baseline-new-too-big.diff "41 entries (max 40)"
+expect_reason baseline-new-outside-tests.diff "outside the test paths"
+grep -v -E '^(guard|new_baseline_max):' "$conf" > "$out/no-new-baseline.conf"
+expect_reason baseline-new-with-guard.diff "baseline grows" "$out/no-new-baseline.conf"
+
 # Proof section in a class PR description.
 proof() { # <body> <0|1>
   bash templates/policy/check_proof.sh "tests/proof/$1" 'Nachweis|rot|grün|Fehlalarm' > /dev/null 2>&1; got=$?

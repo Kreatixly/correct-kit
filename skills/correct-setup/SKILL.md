@@ -96,7 +96,7 @@ runners (check the existing CI; enterprises often restrict hosted runners).
 |---|---|
 | contract | step 3 |
 | `.github/correct/correct_policy.sh` | `templates/policy/correct_policy.sh` (copy as is) |
-| `.github/correct/correct_policy.conf` | `templates/policy/correct_policy.conf`: allow/deny/check/tests from step 2; deny feature code, schema, dependency manifests, CI, agent instructions, ADRs; `forbid` patterns for the repo's hard rules |
+| `.github/correct/correct_policy.conf` | `templates/policy/correct_policy.conf`: allow/deny/check/tests from step 2; deny feature code, schema, dependency manifests, CI, agent instructions, ADRs; `forbid` patterns for the repo's hard rules; `guard` (the repo's rule/architecture tests) and `new_baseline_max` (default 40, 0 turns new baselines off) |
 | ADRs | `templates/adr/*.md`, rewritten in the repo's ADR format, numbering and language |
 | docs section | `templates/docs/correction-loop.md`, merged per step 1 |
 | pointer in agent instructions | per step 1 |

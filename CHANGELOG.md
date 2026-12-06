@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `correct` (from Lernsnap): the plan holds at most three decisions for the owner, ordered by
+  impact, each with a recommendation and what happens if nobody decides; never one the contract
+  already lets an agent make. Everything else goes in an appendix, one line each, no checkbox.
 - Policy: a new baseline is allowed when the same patch adds the guard that reads it (from
   LernSnap ADR 0010, amendment 2026-11-13). Before, every added baseline line was refused, so a
   guard that finds real cases today could never land unattended, and every class whose fix lies

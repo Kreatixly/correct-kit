@@ -26,7 +26,8 @@ Dazu zwei, drei naheliegende Umgehungen rot machen, nicht nur den alten Diff.
 
 **Prosa schrumpft** — erzwingt ein Check eine Regel, wird ihr Text in den Agenten-Anweisungen
 zum Verweis; kann der Fehler gar nicht mehr passieren, fliegt die Regel aus der Tabelle.
-Verbreitete Altfälle hält ein **Ratchet** (Baseline darf nur schrumpfen); **Ausnahmen** stehen an
+Verbreitete Altfälle hält ein **Ratchet** (Baseline darf nur schrumpfen; eine neue Baseline nur
+zusammen mit dem Wächter, der sie liest, unter den Testpfaden und mit höchstens 40 Einträgen); **Ausnahmen** stehen an
 der Zeile mit Grund, Ablaufdatum und Freigabe, und nur Menschen setzen sie.
 
 **Belege statt Gefühl** — eine Klasse braucht mindestens zwei unabhängige Vorkommen:

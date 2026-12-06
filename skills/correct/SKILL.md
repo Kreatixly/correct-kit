@@ -51,7 +51,10 @@ Agent instructions that only grow get read less.
 
 - **Ratchet.** If the wrong pattern is already common, the check fails only
   when a change adds more (a baseline that may only shrink, or a check scoped
-  to changed lines). Do not hold a check back until every old case is fixed,
+  to changed lines). A new baseline lands with the guard that reads it, in
+  the same change, under the test paths and capped (policy `guard`,
+  `new_baseline_max`); the guard also fails on baseline entries that no
+  longer exist. Do not hold a check back until every old case is fixed,
   and do not fix hundreds of old cases in the same change.
 - **Exceptions** live on the offending line, in the format the contract sets
   under `## Limits`: a reason, an expiry date and the human who approved it.
@@ -182,7 +185,10 @@ For each proposed check, on a local branch named per the contract:
    obvious workarounds of the same move; they must be red too.
 2. **Green on the present.** On the current head the check passes, or the
    remaining violations are listed as real findings — or held by a ratchet
-   (see above) when there are too many to fix in this change.
+   (see above) when there are too many to fix in this change. If the policy
+   allows a new baseline (`guard`, `new_baseline_max`), say so: such a check
+   needs no fix in the same change, so it lands without the owner fixing the
+   findings first; list them as findings for the owner.
 3. **No noise.** Run it over the whole repo and inspect every hit. A check
    that flags correct code will be switched off; narrow it or drop it.
 4. **Runs where agents run.** The check is part of the contract's verify

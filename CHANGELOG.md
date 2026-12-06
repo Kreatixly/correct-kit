@@ -2,8 +2,17 @@
 
 ## Unreleased
 
-Workflows on the state of the LernSnap pilot (as of 2026-12):
-
+- Policy: a new baseline is allowed when the same patch adds the guard that reads it (from
+  LernSnap ADR 0010, amendment 2026-11-13). Before, every added baseline line was refused, so a
+  guard that finds real cases today could never land unattended, and every class whose fix lies
+  in excluded code went to the owner. New config keys `guard` (test files that may introduce a
+  baseline) and `new_baseline_max` (entries, template default 40; 0 or no `guard` keeps the old
+  rule). The baseline must sit under a `tests` path and be named by an added guard line.
+  Existing baselines still only shrink. Self-test: seven baseline cases. `correct-act` (select:
+  such a class counts as `auto`; fix: how to write the baseline) and the `correct` skill
+  (proof step) say so.
+- ADR template `auto-draft-prs`: baseline rule; the trial also counts how many classes went to
+  the owner (removed if that share does not fall clearly below half).
 - `correct-act` (Claude): the "red on the past" worktree lives in `.past` inside the repo instead
   of `/tmp/past`, because the agent may not write outside the repo (unattended runs were denied).
   `.past/` goes to `.git/info/exclude`, so it never lands in the patch.

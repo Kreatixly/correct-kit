@@ -9,6 +9,11 @@
 #
 # Patterns are bash patterns where `*` also matches `/` (lib/*.dart matches
 # lib/a/b.dart). First matching `deny` wins over any `allow`.
+#
+# Baselines may only shrink. One exception (new_baseline_max > 0): a patch may create a new
+# baseline under a `tests` path when the same patch adds lines to a `guard` file that name the
+# baseline's file name, at most new_baseline_max lines. The guard pins today's findings; from
+# then on the baseline only shrinks.
 
 set -u
 
@@ -16,8 +21,8 @@ patch="${1:?patch file}"
 conf="${2:-$(dirname "$0")/correct_policy.conf}"
 [ -f "$conf" ] || { echo "POLICY: config not found: $conf" >&2; exit 1; }
 
-allow=(); deny=(); check=(); tests=(); baseline=(); forbid=()
-max_files=10; max_lines=600; test_marker=''
+allow=(); deny=(); check=(); tests=(); baseline=(); guard=(); forbid=()
+max_files=10; max_lines=600; test_marker=''; new_baseline_max=0
 while IFS= read -r line || [ -n "$line" ]; do
   line="${line%%#*}"; line="${line%"${line##*[![:space:]]}"}"
   [ -n "$line" ] || continue
@@ -28,6 +33,8 @@ while IFS= read -r line || [ -n "$line" ]; do
     check) check+=("$val") ;;
     tests) tests+=("$val") ;;
     baseline) baseline+=("$val") ;;
+    guard) guard+=("$val") ;;            # test files that may introduce a new baseline
+    new_baseline_max) new_baseline_max="$val" ;;
     forbid) forbid+=("$val") ;;          # <regex> | <reason>
     max_files) max_files="$val" ;;
     max_lines) max_lines="$val" ;;
@@ -50,6 +57,17 @@ if git apply --numstat "$patch" | grep -E "^-	-	" >/dev/null; then
 fi
 
 files=0; lines=0; checks=0; test_paths=()
+
+# Files the patch creates, and the lines it adds to guard files (they must name a new baseline).
+created=$(git apply --summary "$patch" | awk '$1 == "create" && $2 == "mode" { print $4 }')
+guard_files=()
+while IFS=$'\t' read -r _ _ path; do
+  [ -n "$path" ] && [ "${#guard[@]}" -gt 0 ] && matches "$path" "${guard[@]}" && guard_files+=("$path")
+done < <(git apply --numstat "$patch")
+guard_lines=$(FILES="$(printf '%s\n' "${guard_files[@]}")" awk '
+  BEGIN { n = split(ENVIRON["FILES"], arr, "\n"); for (i = 1; i <= n; i++) if (arr[i] != "") g[arr[i]] = 1 }
+  /^\+\+\+ b\// { f = substr($0, 7); next }
+  /^\+/ && (f in g) { print }' "$patch")
 while IFS=$'\t' read -r added deleted path; do
   [ -n "$path" ] || continue
   if matches "$path" "${deny[@]}"; then violation "path is excluded: $path"; continue; fi
@@ -58,7 +76,16 @@ while IFS=$'\t' read -r added deleted path; do
   matches "$path" "${check[@]}" && checks=$((checks + 1))
   matches "$path" "${tests[@]}" && test_paths+=("$path")
   if matches "$path" "${baseline[@]}" && [ "$added" != "0" ]; then
-    violation "baseline grows (it may only shrink): $path"
+    name="${path##*/}"
+    if [ "$new_baseline_max" -le 0 ] || ! printf '%s\n' "$created" | grep -Fx -- "$path" >/dev/null; then
+      violation "baseline grows (it may only shrink): $path"
+    elif ! matches "$path" "${tests[@]}"; then
+      violation "new baseline outside the test paths: $path"
+    elif ! printf '%s\n' "$guard_lines" | grep -F -- "$name" >/dev/null; then
+      violation "new baseline without a guard in the same patch that reads it: $path"
+    elif [ "$added" -gt "$new_baseline_max" ]; then
+      violation "new baseline with $added entries (max $new_baseline_max): $path"
+    fi
   fi
 done < <(git apply --numstat "$patch")
 

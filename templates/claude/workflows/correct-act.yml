@@ -125,6 +125,9 @@ jobs:
                         "decision": "auto|owner|skip", "reason": "one or two sentences in the report language"}]
                       Use the slug the report gives the class if it has one. Order "auto" entries by the
                       report's delivery order.
+                      Do not limit the number of "auto" entries yourself and never use the per-run limit
+                      as a reason for "skip": the workflow keeps the first ${{ env.MAX_AUTO }} "auto" entries
+                      and turns the rest into "owner" on its own.
                   claude_args: >-
                       --model ${{ env.MODEL }}
                       --max-turns 40
@@ -139,8 +142,13 @@ jobs:
                   N: ${{ steps.find.outputs.issue }}
               run: |
                   set -euo pipefail
+                  # The model sometimes puts a sentence before the array despite the prompt.
+                  # Keep only the span from the first line starting with "[" through the last
+                  # line ending with "]".
                   jq -r 'if type=="array" then ([.[]|select(.type=="result")]|last|.result) else .result end // empty' "$EXEC_FILE" \
-                    | sed -e '/^```/d' > decisions.json
+                    | sed -e '/^```/d' \
+                    | awk '/^[[:space:]]*\[/ { f = 1 } f { buf = buf $0 "\n"; if ($0 ~ /\][[:space:]]*$/) { out = out buf; buf = "" } } END { printf "%s", out }' \
+                    > decisions.json
                   jq -e 'type=="array"' decisions.json > /dev/null \
                     || { echo "::error::The model returned no valid JSON"; head -c 2000 decisions.json; exit 1; }
 
@@ -199,6 +207,9 @@ jobs:
               run: |
                   mkdir -p .correct
                   echo '.correct/' >> .git/info/exclude
+                  # The worktree for "red on the past" lives inside the repo (the agent may not
+                  # write outside it); keep it out of `git add -A` below.
+                  echo '.past/' >> .git/info/exclude
                   gh issue view "$N" --json body --jq .body > .correct/report.md
                   {{INSTALL_CMD}} > /dev/null
 
@@ -223,12 +234,16 @@ jobs:
                       - Change only files the policy config allows. If the class cannot be fixed within them,
                         stop: first line `STATUS: abort`, then why.
                       - Do not commit, push, create branches on origin or open PRs. A later job does that.
-                      - Prove the check as step 4 of the skill says. Red on the past: `git worktree add
-                        /tmp/past <sha>` at the commit before the historical fix, copy the new check there,
-                        install dependencies and run it there. Green on the present, noise: inspect every hit.
-                        Also make two or three obvious bypasses of the same wrong move red, not only the
-                        historical diff. Then run the contract's verify commands here.
-                      - Remove every worktree you added (`git worktree remove --force /tmp/past`).
+                      - Prove the check as step 4 of the skill says. Red on the past: `git worktree add .past
+                        <sha>` (inside the repo; you may not write outside it) at the commit before the
+                        historical fix, copy the new check there, install dependencies and run it there.
+                        Green on the present, noise: inspect every hit. Also make two or three obvious
+                        bypasses of the same wrong move red, not only the historical diff.
+                      - Remove every worktree you added (`git worktree remove --force .past`) before the
+                        verify commands. Then run the contract's verify commands here.
+                      - Check your change against the policy before you finish:
+                        `git add -N . && git diff --binary > .correct/self.patch && bash .github/correct/correct_policy.sh .correct/self.patch .github/correct/correct_policy.conf`,
+                        then `rm .correct/self.patch`. The workflow repeats this check; a violation means abort.
                       - Keep the contract's rule table in step, as the contract says.
                       - If the check finds real violations today in paths you may not change and the policy
                         config sets `guard` and `new_baseline_max`, do not stop: list them in a new baseline
@@ -245,7 +260,7 @@ jobs:
                   claude_args: >-
                       --model ${{ env.MODEL }}
                       --max-turns 120
-                      --allowedTools "Read,Grep,Glob,Edit,Write,Skill,{{BUILD_TOOLS}},Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(git blame:*),Bash(git status:*),Bash(git worktree:*),Bash(cd:*),Bash(cp:*),Bash(mkdir:*),Bash(ls:*),Bash(grep:*),Bash(wc:*),Bash(head:*)"
+                      --allowedTools "Read,Grep,Glob,Edit,Write,Skill,{{BUILD_TOOLS}},Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(git blame:*),Bash(git status:*),Bash(git worktree:*),Bash(git add -N:*),Bash(bash .github/correct/correct_policy.sh:*),Bash(rm .correct/self.patch),Bash(cd:*),Bash(cp:*),Bash(mkdir:*),Bash(ls:*),Bash(grep:*),Bash(wc:*),Bash(head:*)"
 
             - name: Collect result
               if: always()

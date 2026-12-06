@@ -1,0 +1,28 @@
+diff --git a/test/unit/other_test.dart b/test/unit/other_test.dart
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/test/unit/other_test.dart
+@@ -0,0 +1,1 @@
++void main() { test('x', () { expect(1, 1); }); }
+diff --git a/test/unit/screen_load_baseline.txt b/test/unit/screen_load_baseline.txt
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/test/unit/screen_load_baseline.txt
+@@ -0,0 +1,15 @@
++lib/features/x/s1.dart:1
++lib/features/x/s2.dart:2
++lib/features/x/s3.dart:3
++lib/features/x/s4.dart:4
++lib/features/x/s5.dart:5
++lib/features/x/s6.dart:6
++lib/features/x/s7.dart:7
++lib/features/x/s8.dart:8
++lib/features/x/s9.dart:9
++lib/features/x/s10.dart:10
++lib/features/x/s11.dart:11
++lib/features/x/s12.dart:12
++lib/features/x/s13.dart:13
++lib/features/x/s14.dart:14
++lib/features/x/s15.dart:15
